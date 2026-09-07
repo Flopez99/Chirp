@@ -9,7 +9,6 @@ import 'package:provider/provider.dart';
 import '../screens/home_page.dart';
 import '../widgets/responsive_layout.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 // import 'package:chirp/config/constants.dart';
@@ -56,13 +55,19 @@ class _LoginFormState extends State<_LoginForm> {
   bool isLoading = false;
 
   Future<void> ensureAnonAuth() async {
-    final auth = FirebaseAuth.instance;
+    try {
+      final auth = FirebaseAuth.instance;
 
-    if (auth.currentUser == null) {
-      final cred = await auth.signInAnonymously();
-      debugPrint("Signed in anon uid: ${cred.user?.uid}");
-    } else {
-      debugPrint("Already signed in uid: ${auth.currentUser!.uid}");
+      if (auth.currentUser == null) {
+        final cred = await auth.signInAnonymously();
+        debugPrint("Signed in anon uid: ${cred.user?.uid}");
+      } else {
+        debugPrint("Already signed in uid: ${auth.currentUser!.uid}");
+      }
+    } on FirebaseException catch (error) {
+      // Login against the Flask API still works if optional photo storage auth
+      // is temporarily unavailable (and widget tests do not initialize Firebase).
+      debugPrint("Anonymous Firebase auth unavailable: ${error.code}");
     }
   }
 

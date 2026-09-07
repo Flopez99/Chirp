@@ -442,6 +442,8 @@ class _SightingCard extends StatelessWidget {
     if (url.startsWith('http')) {
       return Image.network(
         url,
+        // Allow browser rendering when Storage CORS excludes this origin.
+        webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
         height: 170,
         width: double.infinity,
         fit: BoxFit.cover,

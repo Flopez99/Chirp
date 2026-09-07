@@ -55,7 +55,7 @@ class _RegisterScreenFormState extends State<_RegisterScreenForm> {
   @override
   void dispose() {
     //clear memory to avoid leaks
-    usernameController = TextEditingController();
+    usernameController.dispose();
     emailController.dispose();
     passwordController.dispose();
     super.dispose();

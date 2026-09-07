@@ -1,0 +1,16 @@
+[
+  {
+    "origin": [
+      "https://chirp-60b12.web.app",
+      "https://chirp-60b12.firebaseapp.com"
+    ],
+    "method": ["GET", "HEAD", "OPTIONS"],
+    "responseHeader": [
+      "Content-Type",
+      "Content-Length",
+      "ETag",
+      "Cache-Control"
+    ],
+    "maxAgeSeconds": 3600
+  }
+]

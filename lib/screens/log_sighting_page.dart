@@ -58,7 +58,7 @@ class _LogSightingPageState extends State<LogSightingPage> {
     super.dispose();
   }
 
-  Future<void> _identifyBirdFromPhoto(List<Bird> birds) async {
+  Future<void> _identifyBirdFromPhoto() async {
     if (selectedImageBytes == null) {
       ScaffoldMessenger.of(
         context,
@@ -94,6 +94,9 @@ class _LogSightingPageState extends State<LogSightingPage> {
 
       final alternatives =
           (data["alternatives"] as List<dynamic>).take(5).toList();
+      if (alternatives.isEmpty) {
+        throw Exception("No matching birds were found");
+      }
       final topMatch = alternatives.first;
       final otherMatches = alternatives.skip(1).take(3).toList();
 
@@ -103,10 +106,7 @@ class _LogSightingPageState extends State<LogSightingPage> {
         context: context,
         builder: (context) {
           Bird getMatchedBird(dynamic birdJson) {
-            return birds.firstWhere(
-              (b) => b.id == birdJson["id"],
-              orElse: () => birds.firstWhere((b) => b.name == birdJson["name"]),
-            );
+            return Bird.fromJson(Map<String, dynamic>.from(birdJson as Map));
           }
 
           Widget birdImage(Bird bird, double size) {
@@ -377,58 +377,40 @@ class _LogSightingPageState extends State<LogSightingPage> {
               ),
 
               const SizedBox(height: 16),
-              FutureBuilder<List<Bird>>(
-                future: BirdRepository().getBirds(),
-                builder: (context, snapshot) {
-                  if (snapshot.connectionState == ConnectionState.waiting) {
-                    return const Center(child: CircularProgressIndicator());
-                  } else if (snapshot.hasError) {
-                    return const Text("Failed to load birds");
-                  } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
-                    return const Text("No birds available");
-                  }
-                  final birds = snapshot.data!;
-
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (selectedImageBytes != null) ...[
-                        ElevatedButton.icon(
-                          onPressed:
-                              isIdentifyingBird
-                                  ? null
-                                  : () => _identifyBirdFromPhoto(birds),
-                          icon:
-                              isIdentifyingBird
-                                  ? const SizedBox(
-                                    width: 18,
-                                    height: 18,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                    ),
-                                  )
-                                  : const Icon(Icons.search),
-                          label: Text(
-                            isIdentifyingBird
-                                ? "Identifying..."
-                                : "Identify Bird from Photo",
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                      ],
-
-                      BirdDropdown(
-                        birds: birds,
-                        selectedBird: selectedBird,
-                        onChanged: (bird) {
-                          setState(() {
-                            selectedBird = bird;
-                          });
-                        },
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (selectedImageBytes != null) ...[
+                    ElevatedButton.icon(
+                      onPressed:
+                          isIdentifyingBird ? null : _identifyBirdFromPhoto,
+                      icon:
+                          isIdentifyingBird
+                              ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                              : const Icon(Icons.search),
+                      label: Text(
+                        isIdentifyingBird
+                            ? "Identifying..."
+                            : "Identify Bird from Photo",
                       ),
-                    ],
-                  );
-                },
+                    ),
+                    const SizedBox(height: 16),
+                  ],
+                  BirdDropdown(
+                    selectedBird: selectedBird,
+                    onChanged: (bird) {
+                      setState(() {
+                        selectedBird = bird;
+                      });
+                    },
+                  ),
+                ],
               ),
 
               const SizedBox(height: 16),
@@ -648,12 +630,10 @@ class _LogSightingPageState extends State<LogSightingPage> {
 }
 
 class BirdDropdown extends StatelessWidget {
-  final List<Bird> birds;
   final Bird? selectedBird;
   final ValueChanged<Bird?> onChanged;
 
   const BirdDropdown({
-    required this.birds,
     required this.selectedBird,
     required this.onChanged,
     super.key,
@@ -662,7 +642,7 @@ class BirdDropdown extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DropdownSearch<Bird>(
-      items: birds,
+      items: const [],
       selectedItem: selectedBird,
       itemAsString: (bird) => bird.name,
       dropdownDecoratorProps: const DropDownDecoratorProps(
@@ -706,6 +686,17 @@ class BirdDropdown extends StatelessWidget {
               title: Text(bird.name),
             ),
       ),
+      asyncItems: (String filter) async {
+        final repository = BirdRepository();
+        if (filter.trim().isEmpty) {
+          await repository.loadCachedIndex();
+          if (repository.loadedBirds.isEmpty) {
+            await repository.fetchNextPage(limit: 50);
+          }
+          return repository.loadedBirds.take(50).toList();
+        }
+        return repository.searchBirds(filter, limit: 50);
+      },
       onChanged: onChanged,
     );
   }

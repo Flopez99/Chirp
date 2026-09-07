@@ -115,6 +115,8 @@ class _SightingDetailPageState extends State<SightingDetailPage> {
                                   tag: 'sighting-photo-$index-$photoUrl',
                                   child: Image.network(
                                     photoUrl,
+                                    // Allow browser rendering when Storage CORS excludes this origin.
+                                    webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
                                     fit: BoxFit.contain,
                                     errorBuilder:
                                         (context, error, stackTrace) =>
@@ -460,6 +462,8 @@ class _FullScreenImageGalleryState extends State<FullScreenImageGallery> {
                 tag: 'sighting-photo-$index-$photoUrl',
                 child: Image.network(
                   photoUrl,
+                  // Allow browser rendering when Storage CORS excludes this origin.
+                  webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
                   fit: BoxFit.contain,
                   errorBuilder:
                       (context, error, stackTrace) => const Center(

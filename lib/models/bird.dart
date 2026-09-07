@@ -123,28 +123,29 @@ class Bird {
     return {
       'id': id,
       'name': name,
+      'speciesCode': speciesCode,
       'scientificName': scientificName,
       'photoUrl': photoUrl,
       'description': description,
       'commonlySeen': commonlySeen,
       'rarity': rarity,
       'endangered': endangered,
-      'conservation_status': conservationStatus,
+      'conservationStatus': conservationStatus,
       'family': family,
       'genus': genus,
       'order': order,
       'wingspanCm': wingspanCm,
       'category': category,
-      'description_enhanced': descriptionEnhanced,
-      'fun_facts': funFacts,
-      'identification_tips': identificationTips,
-      'habitat_summary': habitatSummary,
-      'behavior_summary': behaviorSummary,
-      'diet_summary': dietSummary,
-      'region_summary': regionSummary,
-      'beginner_tip': beginnerTip,
-      'ai_generated': aiGenerated,
-      'extracted_facts': {
+      'descriptionEnhanced': descriptionEnhanced,
+      'funFacts': funFacts,
+      'identificationTips': identificationTips,
+      'habitatSummary': habitatSummary,
+      'behaviorSummary': behaviorSummary,
+      'dietSummary': dietSummary,
+      'regionSummary': regionSummary,
+      'beginnerTip': beginnerTip,
+      'aiGenerated': aiGenerated,
+      'extractedFacts': {
         'heightCmRange': heightCmRange,
         'weightKgRange': weightKgRange,
         'topSpeedKmh': topSpeedKmh,
@@ -152,5 +153,21 @@ class Bird {
         'specialTraits': specialTraits,
       },
     };
+  }
+
+  /// Create a minimal Bird from a lightweight map (index) for fast UI placeholders.
+  factory Bird.simpleFromMap(Map<String, dynamic> map) {
+    return Bird(
+      id: map['id'] ?? -1,
+      name: map['name'] ?? (map['commonName'] ?? 'Unknown'),
+      speciesCode: map['speciesCode'] ?? (map['code'] ?? ''),
+      scientificName: map['scientificName'] ?? (map['sciName'] ?? ''),
+      photoUrl: map['photoUrl'] ?? map['thumbnail'],
+      description: map['description'],
+      commonlySeen: map['commonlySeen'] ?? false,
+      rarity: map['rarity'] ?? 'Unknown',
+      endangered: map['endangered'] ?? false,
+      conservationStatus: map['conservationStatus'],
+    );
   }
 }

@@ -450,6 +450,8 @@ class _SightingPhotoState extends State<_SightingPhoto> {
       final photoUrl = widget.sighting.photoUrls!.first;
       return Image.network(
         photoUrl,
+        // Allow browser rendering when Storage CORS excludes this origin.
+        webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
         width: 60,
         height: 60,
         fit: BoxFit.cover,
