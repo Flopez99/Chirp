@@ -1,16 +1,9 @@
-# chirp
+# Chirp | Flutter client
 
-A new Flutter project.
+Chirp is a personal bird journal with a searchable catalogue, photo suggestions and a map of saved observations.
 
-## Getting Started
+- [Frontend interview guide](docs/reading/FRONTEND.md) walks through the architecture and a complete sighting.
+- [Agent handoff](docs/agents/CONTEXT.md) maps files, branch differences and unresolved work.
+- [Setup and verification](docs/agents/OPERATIONS.md) covers development and releases.
 
-This project is a starting point for a Flutter application.
-
-A few resources to get you started if this is your first Flutter project:
-
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+For local development, run the sibling Flask API on port 5000. Run `flutter pub get` and `flutter run -d chrome` from this folder. Run `flutter test` and `flutter analyze` before submitting changes.

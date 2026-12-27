@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class MockBirdList extends StatelessWidget {
+  const MockBirdList({super.key});
+
   @override
   Widget build(BuildContext context) {
     return ListView(

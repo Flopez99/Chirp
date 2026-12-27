@@ -96,7 +96,7 @@ class _BirdMapPageState extends State<BirdMapPage> {
           icon: BitmapDescriptor.defaultMarkerWithHue(
             isSelected ? BitmapDescriptor.hueGreen : BitmapDescriptor.hueRed,
           ),
-          zIndex: isSelected ? 2 : 1,
+          zIndexInt: isSelected ? 2 : 1,
           onTap: () => _onMarkerTapped(sighting, markerIdValue),
         ),
       );
@@ -171,7 +171,7 @@ class _BirdMapPageState extends State<BirdMapPage> {
     if (scaffoldState == null) return;
 
     _bottomSheetController = scaffoldState.showBottomSheet(
-      (context) => _SightingCard(
+      (_) => _SightingCard(
         sighting: sighting,
         bird: bird,
         onClose: () async {
@@ -266,7 +266,7 @@ class _BirdMapPageState extends State<BirdMapPage> {
                         borderRadius: BorderRadius.circular(8),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withOpacity(0.1),
+                            color: Colors.black.withValues(alpha: 0.1),
                             blurRadius: 4,
                           ),
                         ],
@@ -307,8 +307,8 @@ class _SightingCard extends StatelessWidget {
             : bird?.photoUrl;
 
     final scientificName =
-        bird?.scientificName?.trim().isNotEmpty == true
-            ? bird!.scientificName!
+        bird?.scientificName.trim().isNotEmpty == true
+            ? bird!.scientificName
             : null;
 
     return SafeArea(
@@ -320,7 +320,7 @@ class _SightingCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(22),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.18),
+              color: Colors.black.withValues(alpha: 0.18),
               blurRadius: 20,
               offset: const Offset(0, 8),
             ),
@@ -363,7 +363,7 @@ class _SightingCard extends StatelessWidget {
                     onTap: onClose,
                     child: Container(
                       decoration: BoxDecoration(
-                        color: Colors.black.withOpacity(0.45),
+                        color: Colors.black.withValues(alpha: 0.45),
                         shape: BoxShape.circle,
                       ),
                       padding: const EdgeInsets.all(8),

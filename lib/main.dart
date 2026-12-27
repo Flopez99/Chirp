@@ -28,18 +28,13 @@ void main() async {
     debugPrint('Firebase init error: $error');
   }
 
-  // Start the app immediately. Bird data will be loaded in background to avoid
-  // delaying first render and user interaction.
+  // Catalogue screens request bird data on demand.
   runApp(
     MultiProvider(
       providers: [ChangeNotifierProvider(create: (_) => UserProvider())],
       child: const ChirpApp(),
     ), // Provider that allows holding logged in user
   );
-
-  // NOTE: We no longer start a full background load automatically. Screens
-  // will request pages on-demand (lazy pagination) to avoid hammering the
-  // backend and to improve startup performance.
 
   // Log time-to-first-frame (approx). Uses the scheduler to detect first frame.
   try {
