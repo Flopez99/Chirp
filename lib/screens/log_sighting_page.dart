@@ -15,9 +15,9 @@ import 'package:firebase_storage/firebase_storage.dart';
 import 'package:uuid/uuid.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'map_picker_page.dart';
-import 'dart:convert';
-import 'package:http/http.dart' as http;
-import 'package:chirp/config/api_config.dart';
+import '../services/bird_identification_api.dart';
+import '../widgets/bird_identification_dialog.dart';
+import '../widgets/bird_crop_dialog.dart';
 
 class LogSightingPage extends StatefulWidget {
   const LogSightingPage({super.key});
@@ -31,6 +31,8 @@ class _LogSightingPageState extends State<LogSightingPage> {
 
   Bird? selectedBird;
   DateTime selectedDateTime = DateTime.now();
+  bool isSightingDateConfirmed = false;
+  Rect? selectedBirdCrop;
 
   // Coordinates for the sighting location
   double? selectedLatitude;
@@ -59,6 +61,7 @@ class _LogSightingPageState extends State<LogSightingPage> {
   }
 
   Future<void> _identifyBirdFromPhoto() async {
+    if (isIdentifyingBird) return;
     if (selectedImageBytes == null) {
       ScaffoldMessenger.of(
         context,
@@ -71,176 +74,25 @@ class _LogSightingPageState extends State<LogSightingPage> {
     });
 
     try {
-      final uri = ApiConfig.uri("/identify-bird");
-
-      final request = http.MultipartRequest("POST", uri);
-
-      request.files.add(
-        http.MultipartFile.fromBytes(
-          "image",
-          selectedImageBytes!,
-          filename: selectedImageName ?? "bird_photo.jpg",
-        ),
+      final data = await BirdIdentificationApi.identify(
+        image: selectedImageBytes!,
+        filename: selectedImageName,
+        sightingDate: isSightingDateConfirmed ? selectedDateTime : null,
+        birdCrop: selectedBirdCrop,
+        latitude: selectedLatitude,
+        longitude: selectedLongitude,
+        locationName: isResolvingLocation ? null : selectedLocationName,
       );
-
-      final streamedResponse = await request.send();
-      final response = await http.Response.fromStream(streamedResponse);
-
-      final data = jsonDecode(response.body);
-
-      if (response.statusCode != 200) {
-        throw Exception(data["error"] ?? "Could not identify bird");
-      }
-
-      final alternatives =
-          (data["alternatives"] as List<dynamic>).take(5).toList();
-      if (alternatives.isEmpty) {
-        throw Exception("No matching birds were found");
-      }
-      final topMatch = alternatives.first;
-      final otherMatches = alternatives.skip(1).take(3).toList();
-
       if (!mounted) return;
-
-      await showDialog(
+      final bird = await showDialog<Bird>(
         context: context,
-        builder: (context) {
-          Bird getMatchedBird(dynamic birdJson) {
-            return Bird.fromJson(Map<String, dynamic>.from(birdJson as Map));
-          }
-
-          Widget birdImage(Bird bird, double size) {
-            if (bird.photoUrl == null) {
-              return Icon(Icons.image, size: size);
-            }
-
-            return ClipRRect(
-              borderRadius: BorderRadius.circular(10),
-              child:
-                  bird.photoUrl!.startsWith('http')
-                      ? Image.network(
-                        bird.photoUrl!,
-                        width: size,
-                        height: size,
-                        fit: BoxFit.cover,
-                        errorBuilder:
-                            (_, __, ___) =>
-                                Icon(Icons.broken_image, size: size),
-                      )
-                      : Image.asset(
-                        bird.photoUrl!,
-                        width: size,
-                        height: size,
-                        fit: BoxFit.cover,
-                      ),
-            );
-          }
-
-          String confidenceLabel(num score) {
-            if (score >= 130) return "High confidence";
-            if (score >= 105) return "Good match";
-            return "Possible match";
-          }
-
-          void selectBird(Bird bird) {
-            setState(() {
-              selectedBird = bird;
-            });
-            Navigator.pop(context);
-          }
-
-          final topBird = getMatchedBird(topMatch["bird"]);
-          final topScore = topMatch["score"] as num;
-
-          return AlertDialog(
-            title: const Text("Identify Bird"),
-            content: SizedBox(
-              width: double.maxFinite,
-              child: SingleChildScrollView(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Card(
-                      elevation: 3,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                        side: BorderSide(
-                          color: Theme.of(context).colorScheme.primary,
-                          width: 1.5,
-                        ),
-                      ),
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(16),
-                        onTap: () => selectBird(topBird),
-                        child: Padding(
-                          padding: const EdgeInsets.all(14),
-                          child: Row(
-                            children: [
-                              birdImage(topBird, 72),
-                              const SizedBox(width: 14),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Chip(
-                                      label: const Text("Best Match"),
-                                      visualDensity: VisualDensity.compact,
-                                    ),
-                                    const SizedBox(height: 6),
-                                    Text(
-                                      topBird.name,
-                                      style: const TextStyle(
-                                        fontSize: 20,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                    Text(confidenceLabel(topScore)),
-                                  ],
-                                ),
-                              ),
-                              const Icon(Icons.check_circle_outline),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-
-                    const SizedBox(height: 16),
-
-                    const Text(
-                      "Other possibilities",
-                      style: TextStyle(fontWeight: FontWeight.bold),
-                    ),
-
-                    const SizedBox(height: 8),
-
-                    ...otherMatches.map((item) {
-                      final bird = getMatchedBird(item["bird"]);
-                      final score = item["score"] as num;
-
-                      return ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        leading: birdImage(bird, 48),
-                        title: Text(bird.name),
-                        subtitle: Text(confidenceLabel(score)),
-                        trailing: const Text("Select"),
-                        onTap: () => selectBird(bird),
-                      );
-                    }),
-                  ],
-                ),
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: const Text("Cancel"),
-              ),
-            ],
-          );
-        },
+        builder: (_) => BirdIdentificationDialog(result: data),
       );
+      if (mounted && bird != null) {
+        setState(() => selectedBird = bird);
+      }
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text("Identification failed: $e")));
@@ -298,7 +150,19 @@ class _LogSightingPageState extends State<LogSightingPage> {
       selectedImageBytes = bytes;
       selectedImageMime = mime;
       selectedImageName = file.name;
+      selectedBirdCrop = null;
+      selectedBird = null;
     });
+  }
+
+  Future<void> _selectBirdCrop() async {
+    final crop = await showDialog<Rect>(
+      context: context,
+      builder: (_) => BirdCropDialog(image: selectedImageBytes!),
+    );
+    if (mounted && crop != null) {
+      setState(() => selectedBirdCrop = crop);
+    }
   }
 
   Future<void> _resolveLocationName(double lat, double lng) async {
@@ -307,7 +171,7 @@ class _LogSightingPageState extends State<LogSightingPage> {
     });
     try {
       final locationName = await GeocodeService.getLocationName(lat, lng);
-      if (mounted) {
+      if (mounted && selectedLatitude == lat && selectedLongitude == lng) {
         setState(() {
           selectedLocationName = locationName ?? 'Unknown Location';
           isResolvingLocation = false;
@@ -315,13 +179,33 @@ class _LogSightingPageState extends State<LogSightingPage> {
       }
     } catch (e) {
       debugPrint('Error resolving location: $e');
-      if (mounted) {
+      if (mounted && selectedLatitude == lat && selectedLongitude == lng) {
         setState(() {
           selectedLocationName = 'Unknown Location';
           isResolvingLocation = false;
         });
       }
     }
+  }
+
+  Future<void> _pickSightingLocation() async {
+    final result = await Navigator.push<LatLng>(
+      context,
+      MaterialPageRoute(
+        builder:
+            (_) => MapPickerPage(
+              initialLatitude: selectedLatitude,
+              initialLongitude: selectedLongitude,
+            ),
+      ),
+    );
+    if (!mounted || result == null) return;
+    setState(() {
+      selectedLatitude = result.latitude;
+      selectedLongitude = result.longitude;
+      selectedLocationName = null;
+    });
+    await _resolveLocationName(result.latitude, result.longitude);
   }
 
   @override
@@ -344,7 +228,7 @@ class _LogSightingPageState extends State<LogSightingPage> {
               ),
               const SizedBox(height: 8),
               GestureDetector(
-                onTap: _pickImage,
+                onTap: isIdentifyingBird ? null : _pickImage,
                 child: Container(
                   height: 150,
                   decoration: BoxDecoration(
@@ -381,6 +265,64 @@ class _LogSightingPageState extends State<LogSightingPage> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   if (selectedImageBytes != null) ...[
+                    Text(
+                      selectedLatitude != null && selectedLongitude != null
+                          ? 'Your sighting location will help suggest birds likely to be there.'
+                          : 'Add the sighting location to help improve identification. You can also identify using only the photo.',
+                    ),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        onPressed:
+                            isIdentifyingBird ? null : _pickSightingLocation,
+                        icon: const Icon(Icons.location_on_outlined),
+                        label: Text(
+                          selectedLatitude == null
+                              ? 'Add location for a better ID'
+                              : 'Change sighting location',
+                        ),
+                      ),
+                    ),
+                    Wrap(
+                      spacing: 8,
+                      children: [
+                        TextButton.icon(
+                          onPressed: isIdentifyingBird ? null : _selectBirdCrop,
+                          icon: const Icon(Icons.crop),
+                          label: Text(
+                            selectedBirdCrop == null
+                                ? 'Select bird for a closer look'
+                                : 'Change bird selection',
+                          ),
+                        ),
+                        if (selectedBirdCrop != null)
+                          TextButton(
+                            onPressed:
+                                isIdentifyingBird
+                                    ? null
+                                    : () =>
+                                        setState(() => selectedBirdCrop = null),
+                            child: const Text('Use whole photo'),
+                          ),
+                      ],
+                    ),
+                    CheckboxListTile(
+                      contentPadding: EdgeInsets.zero,
+                      value: isSightingDateConfirmed,
+                      onChanged:
+                          isIdentifyingBird
+                              ? null
+                              : (value) => setState(
+                                () => isSightingDateConfirmed = value ?? false,
+                              ),
+                      title: Text(
+                        'Photo taken on ${DateFormat.yMMMd().format(selectedDateTime)}',
+                      ),
+                      subtitle: const Text(
+                        'Confirm to use the season for ID, or change the date below.',
+                      ),
+                      controlAffinity: ListTileControlAffinity.leading,
+                    ),
                     ElevatedButton.icon(
                       onPressed:
                           isIdentifyingBird ? null : _identifyBirdFromPhoto,
@@ -419,31 +361,39 @@ class _LogSightingPageState extends State<LogSightingPage> {
                   "Date & Time: ${DateFormat('MM/dd/yyyy - hh:mm a').format(selectedDateTime)}",
                 ),
                 trailing: const Icon(Icons.calendar_today),
-                onTap: () async {
-                  final picked = await showDatePicker(
-                    context: context,
-                    initialDate: selectedDateTime,
-                    firstDate: DateTime(2020),
-                    lastDate: DateTime.now(),
-                  );
-                  if (picked != null) {
-                    final time = await showTimePicker(
-                      context: context,
-                      initialTime: TimeOfDay.fromDateTime(selectedDateTime),
-                    );
-                    if (time != null) {
-                      setState(() {
-                        selectedDateTime = DateTime(
-                          picked.year,
-                          picked.month,
-                          picked.day,
-                          time.hour,
-                          time.minute,
-                        );
-                      });
-                    }
-                  }
-                },
+                onTap:
+                    isIdentifyingBird
+                        ? null
+                        : () async {
+                          final picked = await showDatePicker(
+                            context: context,
+                            initialDate: selectedDateTime,
+                            firstDate: DateTime(2020),
+                            lastDate: DateTime.now(),
+                          );
+                          if (!context.mounted) return;
+                          if (picked != null) {
+                            final time = await showTimePicker(
+                              context: context,
+                              initialTime: TimeOfDay.fromDateTime(
+                                selectedDateTime,
+                              ),
+                            );
+                            if (!context.mounted) return;
+                            if (time != null) {
+                              setState(() {
+                                selectedDateTime = DateTime(
+                                  picked.year,
+                                  picked.month,
+                                  picked.day,
+                                  time.hour,
+                                  time.minute,
+                                );
+                                isSightingDateConfirmed = true;
+                              });
+                            }
+                          }
+                        },
               ),
 
               const SizedBox(height: 16),
@@ -475,30 +425,7 @@ class _LogSightingPageState extends State<LogSightingPage> {
                           style: TextStyle(color: Colors.grey, fontSize: 12),
                         ),
                 trailing: const Icon(Icons.map),
-                onTap: () async {
-                  final result = await Navigator.push<LatLng>(
-                    context,
-                    MaterialPageRoute(
-                      builder:
-                          (context) => MapPickerPage(
-                            initialLatitude: selectedLatitude,
-                            initialLongitude: selectedLongitude,
-                          ),
-                    ),
-                  );
-
-                  if (result != null) {
-                    setState(() {
-                      selectedLatitude = result.latitude;
-                      selectedLongitude = result.longitude;
-                    });
-                    // Resolve location name from coordinates
-                    await _resolveLocationName(
-                      result.latitude,
-                      result.longitude,
-                    );
-                  }
-                },
+                onTap: isIdentifyingBird ? null : _pickSightingLocation,
               ),
 
               const SizedBox(height: 24),
@@ -603,6 +530,7 @@ class _LogSightingPageState extends State<LogSightingPage> {
 
                     // 3️⃣ Send to backend
                     await SightingRepository.addSighting(newSighting);
+                    if (!context.mounted) return;
 
                     scaffold.showSnackBar(
                       const SnackBar(content: Text("Sighting logged!")),
@@ -610,6 +538,7 @@ class _LogSightingPageState extends State<LogSightingPage> {
 
                     Navigator.pop(context, true);
                   } catch (e, st) {
+                    if (!context.mounted) return;
                     debugPrint("ERROR LOGGING SIGHTING: $e");
                     debugPrintStack(stackTrace: st);
 
