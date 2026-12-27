@@ -241,6 +241,7 @@ class _LogSightingPageState extends State<LogSightingPage> {
         },
       );
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text("Identification failed: $e")));
@@ -281,7 +282,7 @@ class _LogSightingPageState extends State<LogSightingPage> {
       withData: true,
     );
 
-    if (result == null || result.files.isEmpty) return;
+    if (!mounted || result == null || result.files.isEmpty) return;
 
     final file = result.files.first;
     final bytes = file.bytes;
@@ -426,12 +427,12 @@ class _LogSightingPageState extends State<LogSightingPage> {
                     firstDate: DateTime(2020),
                     lastDate: DateTime.now(),
                   );
-                  if (picked != null) {
+                  if (context.mounted && picked != null) {
                     final time = await showTimePicker(
                       context: context,
                       initialTime: TimeOfDay.fromDateTime(selectedDateTime),
                     );
-                    if (time != null) {
+                    if (context.mounted && time != null) {
                       setState(() {
                         selectedDateTime = DateTime(
                           picked.year,
@@ -487,7 +488,7 @@ class _LogSightingPageState extends State<LogSightingPage> {
                     ),
                   );
 
-                  if (result != null) {
+                  if (context.mounted && result != null) {
                     setState(() {
                       selectedLatitude = result.latitude;
                       selectedLongitude = result.longitude;
@@ -536,14 +537,6 @@ class _LogSightingPageState extends State<LogSightingPage> {
                   final scaffold = ScaffoldMessenger.of(context);
 
                   try {
-                    debugPrint("SUBMIT: start");
-                    debugPrint(
-                      "selectedImageBytes null? ${selectedImageBytes == null}",
-                    );
-                    debugPrint(
-                      "auth user: ${FirebaseAuth.instance.currentUser?.uid}",
-                    );
-
                     scaffold.showSnackBar(
                       SnackBar(
                         content: Text(
@@ -565,14 +558,10 @@ class _LogSightingPageState extends State<LogSightingPage> {
                         DateTime.now().millisecondsSinceEpoch.toString();
 
                     // 1️⃣ Upload image (if any)
-                    debugPrint("SUBMIT: uploading...");
                     final uploadedPhotoUrl =
                         selectedImageBytes != null
                             ? await _uploadImageForSighting(tempSightingId)
                             : null;
-                    debugPrint(
-                      "SUBMIT: upload done. url? ${uploadedPhotoUrl != null}",
-                    );
 
                     scaffold.showSnackBar(
                       const SnackBar(content: Text("Saving sighting...")),
@@ -602,6 +591,7 @@ class _LogSightingPageState extends State<LogSightingPage> {
 
                     // 3️⃣ Send to backend
                     await SightingRepository.addSighting(newSighting);
+                    if (!context.mounted) return;
 
                     scaffold.showSnackBar(
                       const SnackBar(content: Text("Sighting logged!")),
@@ -609,6 +599,7 @@ class _LogSightingPageState extends State<LogSightingPage> {
 
                     Navigator.pop(context, true);
                   } catch (e, st) {
+                    if (!context.mounted) return;
                     debugPrint("ERROR LOGGING SIGHTING: $e");
                     debugPrintStack(stackTrace: st);
 

@@ -45,8 +45,8 @@ class _LatestFindsPageState extends State<LatestFindsPage> {
       setState(() {
         sightings = fetchedSightings.reversed.toList();
       });
-    } catch (e, st) {
-      print("Error loading latest sightings: $e");
+    } catch (e) {
+      debugPrint("Error loading latest sightings: $e");
       setState(() => sightings = []);
     } finally {
       setState(() {

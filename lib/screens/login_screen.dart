@@ -11,9 +11,6 @@ import '../widgets/responsive_layout.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
-// import 'package:chirp/config/constants.dart';
-
-
 class LoginScreen extends StatelessWidget {
   final http.Client client;
 
@@ -58,10 +55,7 @@ class _LoginFormState extends State<_LoginForm> {
       final auth = FirebaseAuth.instance;
 
       if (auth.currentUser == null) {
-        final cred = await auth.signInAnonymously();
-        debugPrint("Signed in anon uid: ${cred.user?.uid}");
-      } else {
-        debugPrint("Already signed in uid: ${auth.currentUser!.uid}");
+        await auth.signInAnonymously();
       }
     } on FirebaseException catch (error) {
       // Login against the Flask API still works if optional photo storage auth
@@ -123,7 +117,7 @@ class _LoginFormState extends State<_LoginForm> {
         body: jsonEncode({'email': email, 'password': password}),
       );
 
-      //Succesful response
+      if (!mounted) return;
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
         final token = data['access_token']?.trim();
@@ -137,6 +131,7 @@ class _LoginFormState extends State<_LoginForm> {
           },
         );
 
+        if (!mounted) return;
         if (userResponse.statusCode == 200) {
           final userData = jsonDecode(userResponse.body);
           final username = userData['username'];
@@ -164,13 +159,14 @@ class _LoginFormState extends State<_LoginForm> {
         });
       }
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         loginMessage = 'Error connecting to server';
       });
     } finally {
-      setState(() {
-        isLoading = false;
-      });
+      if (mounted) {
+        setState(() => isLoading = false);
+      }
     }
   }
 

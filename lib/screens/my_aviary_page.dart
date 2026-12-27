@@ -54,7 +54,7 @@ class _MyAviaryPageState extends State<MyAviaryPage> {
       });
     } catch (e) {
       // handle error, show toast/snackbar or whatever you want
-      print("Error loading sightings: $e");
+      debugPrint("Error loading sightings: $e");
       setState(() {
         sightings = [];
       });
