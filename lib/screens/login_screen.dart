@@ -4,7 +4,7 @@ import 'package:chirp/providers/user_provider.dart';
 import 'package:chirp/screens/register_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:chirp/utils/sighting_repository.dart';
 import 'package:provider/provider.dart';
 import '../screens/home_page.dart';
 import '../widgets/responsive_layout.dart';
@@ -13,7 +13,6 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 // import 'package:chirp/config/constants.dart';
 
-final storage = FlutterSecureStorage();
 
 class LoginScreen extends StatelessWidget {
   final http.Client client;
@@ -129,9 +128,6 @@ class _LoginFormState extends State<_LoginForm> {
         final data = jsonDecode(response.body);
         final token = data['access_token']?.trim();
 
-        //Stores user token as logged
-        await storage.write(key: 'jwt', value: token);
-
         // 2. Fetch user info from /me using the token
         final userResponse = await widget.client.get(
           ApiConfig.uri("/me"),
@@ -145,6 +141,7 @@ class _LoginFormState extends State<_LoginForm> {
           final userData = jsonDecode(userResponse.body);
           final username = userData['username'];
           final userId = userData['id'];
+          SightingRepository.setSession(token);
           // Store in provider
           Provider.of<UserProvider>(
             context,
