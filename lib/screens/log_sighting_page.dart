@@ -573,7 +573,6 @@ class _LogSightingPageState extends State<LogSightingPage> {
                     debugPrint(
                       "SUBMIT: upload done. url? ${uploadedPhotoUrl != null}",
                     );
-                    debugPrint("SUBMIT: url = $uploadedPhotoUrl");
 
                     scaffold.showSnackBar(
                       const SnackBar(content: Text("Saving sighting...")),

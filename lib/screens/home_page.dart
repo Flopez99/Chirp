@@ -1,4 +1,5 @@
 import 'package:chirp/providers/user_provider.dart';
+import 'package:chirp/utils/sighting_repository.dart';
 import 'package:chirp/screens/bird_catalogue_page.dart';
 import 'package:chirp/screens/bird_map_page.dart';
 import 'package:chirp/screens/latest_finds_page.dart';
@@ -30,6 +31,8 @@ class _HomePageState extends State<HomePage> {
     final username = Provider.of<UserProvider>(context).username;
 
     void logout() {
+      SightingRepository.setSession(null);
+      context.read<UserProvider>().clearUser();
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(builder: (context) => LoginScreen()),
