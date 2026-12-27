@@ -137,7 +137,7 @@ class BirdDetailPage extends StatelessWidget {
                         label: Text(bird.rarity),
                         backgroundColor: _getRarityColor(
                           bird.rarity,
-                        ).withOpacity(0.2),
+                        ).withValues(alpha: 0.2),
                         labelStyle: TextStyle(
                           color: _getRarityColor(bird.rarity),
                           fontWeight: FontWeight.bold,
@@ -149,7 +149,7 @@ class BirdDetailPage extends StatelessWidget {
                         Chip(
                           avatar: const Icon(Icons.eco),
                           label: Text(bird.conservationStatus!),
-                          backgroundColor: Colors.green.withOpacity(0.2),
+                          backgroundColor: Colors.green.withValues(alpha: 0.2),
                           labelStyle: const TextStyle(
                             color: Colors.green,
                             fontWeight: FontWeight.bold,
@@ -406,7 +406,7 @@ class BirdDetailPage extends StatelessWidget {
                           decoration: BoxDecoration(
                             border: Border.all(color: Colors.grey[300]!),
                             borderRadius: BorderRadius.circular(8),
-                            color: Colors.deepPurple.withOpacity(0.05),
+                            color: Colors.deepPurple.withValues(alpha: 0.05),
                           ),
                           child: Text(
                             bird.descriptionEnhanced!,
@@ -468,8 +468,8 @@ class BirdDetailPage extends StatelessWidget {
                                   children: [
                                     CircleAvatar(
                                       radius: 20,
-                                      backgroundColor: Colors.amber.withOpacity(
-                                        0.2,
+                                      backgroundColor: Colors.amber.withValues(
+                                        alpha: 0.2,
                                       ),
                                       child: Text(
                                         '${entry.key + 1}',
@@ -494,7 +494,7 @@ class BirdDetailPage extends StatelessWidget {
                               ),
                             ),
                           );
-                        }).toList(),
+                        }),
                         const SizedBox(height: 24),
                       ],
                     ),
@@ -547,7 +547,7 @@ class BirdDetailPage extends StatelessWidget {
                               ),
                             ),
                           );
-                        }).toList(),
+                        }),
                         const SizedBox(height: 24),
                       ],
                     ),
@@ -693,7 +693,7 @@ class BirdDetailPage extends StatelessWidget {
                                               return Chip(
                                                 label: Text(item),
                                                 backgroundColor: Colors.green
-                                                    .withOpacity(0.1),
+                                                    .withValues(alpha: 0.1),
                                                 labelStyle: const TextStyle(
                                                   fontSize: 12,
                                                 ),
@@ -769,8 +769,8 @@ class BirdDetailPage extends StatelessWidget {
                                 return Chip(
                                   avatar: const Icon(Icons.star, size: 18),
                                   label: Text(trait),
-                                  backgroundColor: Colors.purple.withOpacity(
-                                    0.1,
+                                  backgroundColor: Colors.purple.withValues(
+                                    alpha: 0.1,
                                   ),
                                   labelStyle: const TextStyle(
                                     fontWeight: FontWeight.w500,
@@ -802,7 +802,7 @@ class BirdDetailPage extends StatelessWidget {
                               width: 2,
                             ),
                             borderRadius: BorderRadius.circular(8),
-                            color: Colors.amber.withOpacity(0.1),
+                            color: Colors.amber.withValues(alpha: 0.1),
                           ),
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,

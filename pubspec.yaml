@@ -38,7 +38,6 @@ dependencies:
   image_picker: ^1.1.0 # or latest version
   path_provider: ^2.1.2
   http: ^1.4.0
-  flutter_secure_storage: ^8.0.0
   provider: ^6.0.0
 
   flutter:
@@ -57,6 +56,8 @@ dependencies:
   cached_network_image: ^3.2.3
 
 dev_dependencies:
+  geolocator_platform_interface: ^4.3.0
+  google_maps_flutter_platform_interface: ^2.14.0
   flutter_test:
     sdk: flutter
 
@@ -78,7 +79,6 @@ flutter:
 
   # To add assets to your application, add an assets section, like this:
   assets:
-    - assets/birds.json
     - assets/Placeholder.jpg
     - assets/logos/BIRB.svg
 
